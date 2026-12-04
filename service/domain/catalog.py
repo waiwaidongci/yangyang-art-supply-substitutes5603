@@ -7,6 +7,7 @@ UNITS = {"sheet", "milliliter", "piece", "meter"}
 PROPERTIES = {
     "paper": {"unit": "sheet", "options": {"format", "finish", "archival"}, "numeric": {"gsm"}},
     "paint": {"unit": "milliliter", "options": {"base", "color", "opacity"}, "numeric": set()},
+    "ink": {"unit": "milliliter", "options": {"base", "color"}, "numeric": set()},
     "brush": {"unit": "piece", "options": {"fiber", "shape"}, "numeric": {"width-mm"}},
     "cord": {"unit": "meter", "options": {"fiber", "color"}, "numeric": {"diameter-mm"}},
 }

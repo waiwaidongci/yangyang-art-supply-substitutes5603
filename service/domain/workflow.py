@@ -1,11 +1,12 @@
 """Operate the material-substitution catalog, quoting and reservation workflows."""
-from . import catalog, combination, orders, requirements
+from . import catalog, combination, orders, requirements, trials
 
 
 def configure(db):
     catalog.configure(db)
     requirements.configure(db)
     orders.configure(db)
+    trials.configure(db)
 
 
 def review_inventory(db, data):
@@ -38,7 +39,9 @@ def recommend(db, data):
     profile = requirements.read(db, data)
     number = catalog.int_range(data.get("limit", 3), "limit", 1, 8)
     inventory = {row["offer"]: row for row in catalog.offers(db)}
-    alternatives, explanations = combination.packages(profile, inventory, number)
+    registry = trials.qualified(db)
+    received = orders.confirmed_specs(db, profile["request"])
+    alternatives, explanations = combination.packages(profile, inventory, number, registry, received)
     return {"request": profile["request"], "version": profile["version"],
             "status": "quoted" if alternatives else "no-package",
             "packages": [orders.quote(db, profile, package) for package in alternatives], **explanations}
@@ -133,6 +136,8 @@ ACTIONS = {
     "supplier_stock": supplies,
     "save_supply_request": requirements.save,
     "read_supply_request": requirements.read,
+    "record_trial_print": trials.record,
+    "trial_print_status": trials.status,
     "explain_compatibility": insight,
     "supplier_coverage": supplier_matrix,
     "demand_snapshot": demand_snapshot,

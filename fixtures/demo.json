@@ -306,5 +306,111 @@
         }
       ]
     }
+  },
+  {
+    "action": "register_material",
+    "data": {
+      "spec": "lampblack-ink",
+      "category": "ink",
+      "label": "Lampblack ink",
+      "properties": {
+        "base": "oil",
+        "color": "black"
+      }
+    },
+    "expect": {
+      "spec": "lampblack-ink"
+    }
+  },
+  {
+    "action": "set_inventory",
+    "data": {
+      "offer": "lampblack-jar",
+      "supplier": "central",
+      "spec": "lampblack-ink",
+      "pack_size": 100,
+      "pack_cents": 150,
+      "available": 3
+    },
+    "expect": {
+      "offer": "lampblack-jar",
+      "revision": 1
+    }
+  },
+  {
+    "action": "record_trial_print",
+    "data": {
+      "paper": "cellulose-paper",
+      "ink": "lampblack-ink",
+      "qualified": true
+    },
+    "expect": {
+      "qualified": true,
+      "revision": 1
+    }
+  },
+  {
+    "action": "save_supply_request",
+    "data": {
+      "request": "printmaking-class",
+      "version": 1,
+      "budget_cents": 1000,
+      "supplier_cap": 2,
+      "lines": [
+        {
+          "line": "paper-stock",
+          "category": "paper",
+          "quantity": 10,
+          "max_extra": 0,
+          "must": {
+            "gsm": [
+              250,
+              320
+            ],
+            "archival": [
+              "acid-free"
+            ]
+          }
+        },
+        {
+          "line": "printing-ink",
+          "category": "ink",
+          "quantity": 100,
+          "max_extra": 0,
+          "must": {
+            "base": [
+              "oil"
+            ]
+          }
+        }
+      ]
+    },
+    "expect": {
+      "version": 1,
+      "lines": 2
+    }
+  },
+  {
+    "action": "quote_substitutes",
+    "data": {
+      "request": "printmaking-class",
+      "limit": 1
+    },
+    "expect": {
+      "status": "quoted",
+      "version": 1
+    }
+  },
+  {
+    "action": "trial_print_status",
+    "data": {
+      "paper": "cellulose-paper",
+      "ink": "lampblack-ink"
+    },
+    "expect": {
+      "recorded": true,
+      "qualified": true,
+      "revision": 1
+    }
   }
 ]

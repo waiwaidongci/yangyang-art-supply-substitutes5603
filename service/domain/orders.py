@@ -3,7 +3,7 @@ from collections import Counter
 from hashlib import sha256
 import json
 
-from . import catalog, requirements
+from . import catalog, requirements, trials
 
 
 def configure(db):
@@ -77,7 +77,31 @@ def validate(db, quote_record):
         postings[reference["supplier"]] = live["shipping_cents"]
     if sum(postings.values()) != package["shipping_cents"]:
         raise ValueError("Shipping cost changed; obtain a new quote")
+    evidence = package.get("trials", [])
+    if evidence:
+        registry = trials.qualified(db)
+        for item in evidence:
+            if registry.get((item["paper"], item["ink"])) != item["revision"]:
+                raise ValueError("Trial print conclusion changed; obtain a new quote")
     return quantities
+
+
+def confirmed_specs(db, request):
+    rows = db.execute("""
+        SELECT q.package FROM art_quotes q JOIN art_orders o USING(quote)
+        WHERE q.request=? AND o.state='confirmed'
+    """, (request,))
+    specs = set()
+    for row in rows:
+        for line in json.loads(row["package"])["lines"]:
+            for pack in line["packs"]:
+                specs.add(pack["spec"])
+    pool = {name: set() for name in trials.CATEGORIES}
+    for spec in sorted(specs):
+        row = db.execute("SELECT category FROM art_specs WHERE spec=?", (spec,)).fetchone()
+        if row and row["category"] in pool:
+            pool[row["category"]].add(spec)
+    return pool
 
 
 def record(db, name):

@@ -3,7 +3,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from heapq import nsmallest
 
-from . import requirements
+from . import requirements, trials
 
 
 MAX_SEARCH_STATES = 120_000
@@ -112,7 +112,17 @@ def sort_key(package):
     return (package["preference_penalty"], package["total_cents"], package["extra_units"], picks)
 
 
-def packages(profile, inventory, limit):
+def qualified_only(generator, inventory, registry, received, search):
+    for package in generator:
+        evidence = trials.basis(trials.package_specs(package, inventory), received, registry)
+        if evidence is None:
+            search.rejected["trial-print"] += 1
+            continue
+        package["trials"] = evidence
+        yield package
+
+
+def packages(profile, inventory, limit, registry=None, received=None):
     search = Search()
     matches = eligible(profile, inventory, search)
     available = {code: offer["available"] for code, offer in inventory.items()}
@@ -151,5 +161,8 @@ def packages(profile, inventory, limit):
             for offer, count in option["takes"]:
                 remaining[offer] += count
 
-    best = nsmallest(limit, product(0, [], available, set(), 0, 0), key=sort_key)
+    generator = product(0, [], available, set(), 0, 0)
+    if registry is not None or received is not None:
+        generator = qualified_only(generator, inventory, registry or {}, received or {}, search)
+    best = nsmallest(limit, generator, key=sort_key)
     return best, {"searched": search.visited, "uncovered": uncovered, "pruned": dict(search.rejected)}
